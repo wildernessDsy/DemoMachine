@@ -85,7 +85,7 @@ public sealed class SpindleReciprocate : MonoBehaviour
     public bool enableClickPanel = true;
 
     [Tooltip("面板标题。")]
-    public string panelTitle = "主轴往复速度";
+    public string panelTitle = "Spindle Reciprocating Speed";
 
     [Min(0f)]
     [Tooltip("点击判定时包围盒向外扩展的尺寸（米），方便点中细小零件。")]
@@ -378,7 +378,7 @@ public sealed class SpindleReciprocate : MonoBehaviour
 
     static string FormatDistance(float distance)
     {
-        return distance == float.MaxValue ? "未命中" : distance.ToString("F3");
+        return distance == float.MaxValue ? "miss" : distance.ToString("F3");
     }
 
     /// <summary>返回射线与本节点子树里渲染器的最近命中距离；只在 drillOnly 指定的那一类里找。</summary>
@@ -481,10 +481,10 @@ public sealed class SpindleReciprocate : MonoBehaviour
         GUI.Label(new Rect(left, top + 38f, contentWidth, 52f), $"{AverageSpeedMms:F1} mm/s", _valueStyle);
 
         GUI.Label(new Rect(left, top + 92f, contentWidth, 22f),
-            $"≈ {cycleSeconds:F2} 秒 / 往复 ｜ 单程 {TravelMeters * 1000f:F0} mm", _smallStyle);
+            $"≈ {cycleSeconds:F2} s / cycle | stroke {TravelMeters * 1000f:F0} mm", _smallStyle);
 
         float sliderY = panel.yMax - 76f;
-        GUI.Label(new Rect(left, sliderY - 26f, contentWidth, 22f), "拖动滑块调节速度", _labelStyle);
+        GUI.Label(new Rect(left, sliderY - 26f, contentWidth, 22f), "Drag to adjust speed", _labelStyle);
 
         float current = Mathf.Clamp(AverageSpeedMms, minSpeedMms, maxSpeedMms);
         float value = GUI.HorizontalSlider(new Rect(left, sliderY, contentWidth, 20f), current, minSpeedMms, maxSpeedMms);

@@ -20,7 +20,7 @@ public sealed class DrillController : MonoBehaviour
     public float maxRpm = 300f;
 
     [Header("面板")]
-    public string panelTitle = "钻头实时转速";
+    public string panelTitle = "Drill Speed";
 
     [Header("点击")]
     [Tooltip("点击判定包围盒向外扩展的尺寸（米），方便点中小钻头。")]
@@ -213,11 +213,11 @@ public sealed class DrillController : MonoBehaviour
 
         GUI.Label(new Rect(left, top + 38f, contentWidth, 52f), $"{_rpm:F1} RPM", _valueStyle);
 
-        string sub = _rpm > 0.01f ? $"≈ {60f / _rpm:F2} 秒 / 圈" : "已停止";
+        string sub = _rpm > 0.01f ? $"≈ {60f / _rpm:F2} s / rev" : "stopped";
         GUI.Label(new Rect(left, top + 92f, contentWidth, 22f), sub, _smallStyle);
 
         float sliderY = panel.yMax - 76f;
-        GUI.Label(new Rect(left, sliderY - 26f, contentWidth, 22f), "拖动滑块调节转速", _labelStyle);
+        GUI.Label(new Rect(left, sliderY - 26f, contentWidth, 22f), "Drag to adjust RPM", _labelStyle);
 
         float value = GUI.HorizontalSlider(new Rect(left, sliderY, contentWidth, 20f), _rpm, minRpm, maxRpm);
         if (Mathf.Abs(value - _rpm) > 0.0001f)

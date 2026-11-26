@@ -1,11 +1,11 @@
-﻿mergeInto(LibraryManager.library, {
-  MachineBridge_Push: function (machine, rpm, spindle, px, py, pz) {
+mergeInto(LibraryManager.library, {
+  MachineBridge_Push: function (a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u) {
     try {
       if (typeof window.__pushMachine === "function") {
-        window.__pushMachine(machine, rpm, spindle, px, py, pz);
+        window.__pushMachine(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u);
       }
-    } catch (e) {
-      console.warn("MachineBridge_Push failed", e);
+    } catch (err) {
+      console.warn("MachineBridge_Push failed", err);
     }
   }
 });

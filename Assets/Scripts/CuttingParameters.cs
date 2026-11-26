@@ -235,16 +235,16 @@ public sealed class CuttingParameters : MonoBehaviour
         float contentWidth = panel.width - 32f;
         float top = panel.y + 10f;
 
-        GUI.Label(new Rect(left, top, contentWidth, 18f), "切削工艺参数", _titleStyle);
+        GUI.Label(new Rect(left, top, contentWidth, 18f), "Cutting Parameters", _titleStyle);
         float rowY = top + 24f;
 
-        rowY = DrawRow(left, rowY, contentWidth, "S 主轴转速", ref spindleRpm, spindleRpmRange.x, spindleRpmRange.y, "rpm", 0);
-        rowY = DrawRow(left, rowY, contentWidth, "F 进给速度", ref feedRateMmpm, feedRange.x, feedRange.y, "mm/min", 0);
-        rowY = DrawRow(left, rowY, contentWidth, "ap 切削深度", ref cutDepthMm, cutDepthRange.x, cutDepthRange.y, "mm", 1);
-        rowY = DrawRow(left, rowY, contentWidth, "ae 切削宽度", ref cutWidthMm, cutWidthRange.x, cutWidthRange.y, "mm", 1);
+        rowY = DrawRow(left, rowY, contentWidth, "S  Spindle speed", ref spindleRpm, spindleRpmRange.x, spindleRpmRange.y, "rpm", 0);
+        rowY = DrawRow(left, rowY, contentWidth, "F  Feed rate", ref feedRateMmpm, feedRange.x, feedRange.y, "mm/min", 0);
+        rowY = DrawRow(left, rowY, contentWidth, "ap  Depth of cut", ref cutDepthMm, cutDepthRange.x, cutDepthRange.y, "mm", 1);
+        rowY = DrawRow(left, rowY, contentWidth, "ae  Cutting width", ref cutWidthMm, cutWidthRange.x, cutWidthRange.y, "mm", 1);
 
         // 刀号：离散滑块
-        GUI.Label(new Rect(left, rowY, contentWidth, 16f), $"T 刀号   {toolNumber:00} / {toolCount}", _labelStyle);
+        GUI.Label(new Rect(left, rowY, contentWidth, 16f), $"T  Tool   {toolNumber:00} / {toolCount}", _labelStyle);
         float nextTool = GUI.HorizontalSlider(new Rect(left, rowY + 16f, contentWidth, 12f), toolNumber, 1f, toolCount);
         int rounded = Mathf.Clamp(Mathf.RoundToInt(nextTool), 1, toolCount);
         if (rounded != toolNumber)
@@ -267,11 +267,11 @@ public sealed class CuttingParameters : MonoBehaviour
 
         rowY += 18f;
         GUI.Label(new Rect(left, rowY, contentWidth, 16f),
-            $"主轴负载  {load:F0} %    功率  {PowerKw:F1} / {ratedPowerKw:F0} kW", _valueStyle);
+            $"Spindle load  {load:F0} %    Power  {PowerKw:F1} / {ratedPowerKw:F0} kW", _valueStyle);
         rowY += 20f;
 
         GUI.Label(new Rect(left, rowY, contentWidth, 16f),
-            $"去除率 {RemovalRate:F0} mm³/min · 满负载 {fullLoadRemovalRate:F0}", _smallStyle);
+            $"MRR {RemovalRate:F0} mm³/min · full load {fullLoadRemovalRate:F0}", _smallStyle);
 
         float visualRpm = IsSpinning
             ? Mathf.InverseLerp(0f, Mathf.Max(1f, spindleRpmRange.y), spindleRpm) * visualMaxRpm
@@ -279,13 +279,13 @@ public sealed class CuttingParameters : MonoBehaviour
         GUI.Label(new Rect(left, rowY + 16f, contentWidth, 16f),
             _drill != null
                 ? (IsSpinning
-                    ? $"刀具可视化 {visualRpm:F0} rpm（真实 S 按 {visualMaxRpm:F0} rpm 缩放显示）"
-                    : "当前状态不转动（手动拖滑块可强制测试）")
-                : "未找到 DrillController · 主轴不旋转",
+                    ? $"Tool visual {visualRpm:F0} rpm (scaled from S, max {visualMaxRpm:F0} rpm)"
+                    : "Idle in current state (drag slider to test)")
+                : "DrillController not found · spindle idle",
             _smallStyle);
 
         GUI.Label(new Rect(left, panel.yMax - 20f, contentWidth, 16f),
-            $"{togglePanelKey} 开关面板 · 拖滑块后 8 秒内手动优先", _smallStyle);
+            $"{togglePanelKey} panel · manual value holds 8 s", _smallStyle);
     }
 
     float DrawRow(float left, float y, float width, string label, ref float value, float min, float max, string unit, int decimals)

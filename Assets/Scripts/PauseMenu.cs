@@ -9,8 +9,8 @@ using UnityEngine.InputSystem;
 public sealed class PauseMenu : MonoBehaviour
 {
     [Header("界面")]
-    public string title = "已暂停";
-    public string hint = "按 Esc 或点下面的按钮继续";
+    public string title = "Paused";
+    public string hint = "Press Esc or click Resume";
 
     bool _paused;
     GUIStyle _title, _hint, _button;
@@ -75,7 +75,7 @@ public sealed class PauseMenu : MonoBehaviour
         GUI.Label(new Rect(panel.x, panel.y + 62f * s, panel.width, 24f * s), hint, _hint);
 
         var buttonRect = new Rect(panel.x + 24f * s, panel.y + 100f * s, panel.width - 48f * s, 40f * s);
-        if (GUI.Button(buttonRect, "继续演示", _button))
+        if (GUI.Button(buttonRect, "Resume", _button))
             SetPaused(false);
     }
 

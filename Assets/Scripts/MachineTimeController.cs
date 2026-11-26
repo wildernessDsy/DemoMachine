@@ -54,6 +54,15 @@ public sealed class MachineTimeController : MonoBehaviour
     /// <summary>当前时段的中文状态名。</summary>
     public string CurrentStateChinese => StateChinese(_currentState);
 
+    public string CurrentStateEnglish => _currentState switch
+    {
+        "warmup" => "Warmup",
+        "running" => "Running",
+        "paused" => "Paused",
+        "maintenance" => "Maintenance",
+        _ => "Idle"
+    };
+
     /// <summary>是否处于真正在切削的状态。</summary>
     public bool IsMachining => _currentState == "running";
 
@@ -174,11 +183,11 @@ public sealed class MachineTimeController : MonoBehaviour
     {
         switch (state)
         {
-            case "warmup": return "升温";
-            case "running": return "加工";
-            case "paused": return "暂停";
-            case "maintenance": return "维护";
-            default: return "待机";
+            case "warmup": return "Warmup";
+            case "running": return "Running";
+            case "paused": return "Paused";
+            case "maintenance": return "Maintenance";
+            default: return "Idle";
         }
     }
 
@@ -203,7 +212,7 @@ public sealed class MachineTimeController : MonoBehaviour
         float top = panel.y + 10f;
         float contentWidth = panel.width - 32f;
 
-        GUI.Label(new Rect(left, top, contentWidth, 18f), "模拟时间 / 数据库驱动", _titleStyle);
+        GUI.Label(new Rect(left, top, contentWidth, 18f), "Simulated time / DB driven", _titleStyle);
 
         string timeText = FormatTime(_minutes);
         GUI.Label(new Rect(left, top + 20f, 120f, 40f), timeText, _timeStyle);
@@ -212,22 +221,22 @@ public sealed class MachineTimeController : MonoBehaviour
             ? _slots[_currentSlot].timeSlot
             : "--:--";
         GUI.Label(new Rect(left + 132f, top + 24f, contentWidth - 132f, 18f),
-            $"数据库时段 {slotText}", _smallStyle);
+            $"DB slot {slotText}", _smallStyle);
         GUI.Label(new Rect(left + 132f, top + 42f, contentWidth - 132f, 18f),
-            StateChinese(_currentState), _smallStyle);
+            CurrentStateEnglish, _smallStyle);
 
         GUI.Label(new Rect(left, top + 62f, 120f, 18f),
-            $"时间倍速 ×{minutesPerRealSecond:0.#}", _smallStyle);
+            $"Time scale x{minutesPerRealSecond:0.#}", _smallStyle);
 
         if (AnyManual)
             GUI.Label(new Rect(left + 130f, top + 62f, contentWidth - 130f, 18f),
-                "手动优先中", _manualStyle);
+                "Manual override", _manualStyle);
         else
             GUI.Label(new Rect(left + 130f, top + 62f, contentWidth - 130f, 18f),
-                "数据库跟随中", _smallStyle);
+                "Following DB", _smallStyle);
 
         float buttonY = top + 92f;
-        if (GUI.Button(new Rect(left, buttonY, 62f, 24f), _paused ? "继续" : "暂停", _buttonStyle))
+        if (GUI.Button(new Rect(left, buttonY, 62f, 24f), _paused ? "Resume" : "Pause", _buttonStyle))
             _paused = !_paused;
 
         if (GUI.Button(new Rect(left + 70f, buttonY, 52f, 24f), "×1", _buttonStyle))
@@ -239,7 +248,7 @@ public sealed class MachineTimeController : MonoBehaviour
 
         // ---------------- 五轴姿态 ----------------
         float poseY = top + 126f;
-        GUI.Label(new Rect(left, poseY, contentWidth, 18f), "五轴姿态 / A·C 回转", _titleStyle);
+        GUI.Label(new Rect(left, poseY, contentWidth, 18f), "5-axis pose / A and C rotary", _titleStyle);
         poseY += 22f;
 
         if (_pose != null && _pose.IsReady)
@@ -247,30 +256,30 @@ public sealed class MachineTimeController : MonoBehaviour
             float aNow = _pose.TargetADeg;
             float cNow = _pose.TargetCDeg;
 
-            poseY = DrawPoseAxis(left, poseY, contentWidth, "A 轴", aNow, _pose.aRange, true);
-            poseY = DrawPoseAxis(left, poseY, contentWidth, "C 轴", cNow, _pose.cRange, false);
+            poseY = DrawPoseAxis(left, poseY, contentWidth, "A axis", aNow, _pose.aRange, true);
+            poseY = DrawPoseAxis(left, poseY, contentWidth, "C axis", cNow, _pose.cRange, false);
 
             _pose.ReadPose(out _, out Vector3 tcpTableMm, out Vector3 toolVector);
 
             GUI.Label(new Rect(left, poseY, contentWidth, 16f),
-                $"刀尖 · 台面坐标  X {tcpTableMm.x:+0.0;-0.0;0}  Y {tcpTableMm.y:+0.0;-0.0;0}  Z {tcpTableMm.z:+0.0;-0.0;0} mm",
+                $"Tool tip · table coords  X {tcpTableMm.x:+0.0;-0.0;0}  Y {tcpTableMm.y:+0.0;-0.0;0}  Z {tcpTableMm.z:+0.0;-0.0;0} mm",
                 _smallStyle);
             poseY += 18f;
 
             GUI.Label(new Rect(left, poseY, contentWidth, 16f),
-                $"刀具矢量  i {toolVector.x:+0.00;-0.00;0.00}  j {toolVector.y:+0.00;-0.00;0.00}  k {toolVector.z:+0.00;-0.00;0.00}",
+                $"Tool vector  i {toolVector.x:+0.00;-0.00;0.00}  j {toolVector.y:+0.00;-0.00;0.00}  k {toolVector.z:+0.00;-0.00;0.00}",
                 _smallStyle);
 
             if (_pose.CTableOwnedByOther)
-                GUI.Label(new Rect(left, poseY + 16f, contentWidth, 16f), "托盘演示中 · C 轴由托盘效果接管", _manualStyle);
+                GUI.Label(new Rect(left, poseY + 16f, contentWidth, 16f), "Pallet demo running · C axis taken over", _manualStyle);
         }
         else
         {
-            GUI.Label(new Rect(left, poseY, contentWidth, 16f), "未找到 FiveAxisPose", _manualStyle);
+            GUI.Label(new Rect(left, poseY, contentWidth, 16f), "FiveAxisPose not found", _manualStyle);
         }
 
         GUI.Label(new Rect(left, panel.yMax - 20f, contentWidth, 16f),
-            "96 段 × 15 分钟 · 23:45 → 00:00 循环", _smallStyle);
+            "96 slots x 15 min · 23:45 -> 00:00 loop", _smallStyle);
     }
 
     /// <summary>拖动 A/C 滑块写入手动姿态，8 秒内优先于数据库。</summary>

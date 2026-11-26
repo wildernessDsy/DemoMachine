@@ -571,8 +571,8 @@ public sealed class MachineViewController : MonoBehaviour
         EnsureHintStyle();
 
         string hint = _viewMode
-            ? "视角模式（R 退出）\n↑/↓ 前后    ←/→ 左右\nW/S 上下    Z/X 左转/右转"
-            : "按 F 进入视角模式";
+            ? "View mode (R to exit)\nUp/Down forward   Left/Right strafe\nW/S up/down    Z/X turn"
+            : "Press F for view mode";
 
         var content = new GUIContent(hint);
         Vector2 textSize = _hintStyle.CalcSize(content);

@@ -252,15 +252,15 @@ public sealed class MachineHealth : MonoBehaviour
         Alarms.Clear();
 
         if (BearingTempC >= tempAlarmC)
-            Alarms.Add($"ALM-201 主轴轴承过热 {BearingTempC:F0}°C");
+            Alarms.Add($"ALM-201 Bearing overheat {BearingTempC:F0}°C");
         if (VibrationRms >= vibrationAlarm)
-            Alarms.Add($"ALM-301 主轴振动超限 {VibrationRms:F1} mm/s");
+            Alarms.Add($"ALM-301 Vibration limit {VibrationRms:F1} mm/s");
         if (SpindleServoLoad > 100f)
-            Alarms.Add($"ALM-401 主轴过载 {SpindleServoLoad:F0}%");
+            Alarms.Add($"ALM-401 Spindle overload {SpindleServoLoad:F0}%");
         if (ToolLifePercent <= toolLifeAlarmPercent)
-            Alarms.Add($"ALM-501 刀具寿命不足 {ToolLifePercent:F0}%");
+            Alarms.Add($"ALM-501 Tool life low {ToolLifePercent:F0}%");
         if (_time != null && _time.CurrentStateKey == "maintenance")
-            Alarms.Add("ALM-601 设备处于维护模式");
+            Alarms.Add("ALM-601 Maintenance mode");
     }
 
     // ---------------- 状态灯 ----------------
@@ -370,10 +370,10 @@ public sealed class MachineHealth : MonoBehaviour
         float contentWidth = panel.width - 32f;
         float top = panel.y + 10f;
 
-        GUI.Label(new Rect(left, top, contentWidth - 150f, 18f), "设备健康监测", _titleStyle);
+        GUI.Label(new Rect(left, top, contentWidth - 150f, 18f), "Machine Health", _titleStyle);
 
         // 状态徽标
-        string stateName = _time != null ? _time.CurrentStateChinese : "未知";
+        string stateName = _time != null ? _time.CurrentStateEnglish : "Unknown";
         Rect badge = new Rect(left + contentWidth - 118f, top + 1f, 118f, 18f);
         GUI.color = StateColor();
         GUI.DrawTexture(badge, Texture2D.whiteTexture);
@@ -383,12 +383,12 @@ public sealed class MachineHealth : MonoBehaviour
 
         float y2 = top + 26f;
 
-        y2 = DrawGauge(left, y2, contentWidth, "主轴振动", VibrationRms, 0f, vibrationAlarm * 1.4f, "mm/s", "F2", vibrationAlarm);
-        y2 = DrawGauge(left, y2, contentWidth, "轴承温度", BearingTempC, ambientTempC, fullLoadTempC * 1.1f, "°C", "F1", tempAlarmC);
-        y2 = DrawGauge(left, y2, contentWidth, "主轴负载", SpindleServoLoad, 0f, 120f, "%", "F0", 100f);
+        y2 = DrawGauge(left, y2, contentWidth, "Spindle vibration", VibrationRms, 0f, vibrationAlarm * 1.4f, "mm/s", "F2", vibrationAlarm);
+        y2 = DrawGauge(left, y2, contentWidth, "Bearing temp", BearingTempC, ambientTempC, fullLoadTempC * 1.1f, "°C", "F1", tempAlarmC);
+        y2 = DrawGauge(left, y2, contentWidth, "Spindle load", SpindleServoLoad, 0f, 120f, "%", "F0", 100f);
 
         // 五轴伺服负载
-        GUI.Label(new Rect(left, y2, contentWidth, 16f), "各轴伺服负载", _labelStyle);
+        GUI.Label(new Rect(left, y2, contentWidth, 16f), "Axis servo load", _labelStyle);
         y2 += 18f;
 
         string[] names = { "X", "Y", "Z", "A", "C" };
@@ -427,11 +427,11 @@ public sealed class MachineHealth : MonoBehaviour
 
         string toolText = _cutting != null ? $"T{_cutting.toolNumber:00}" : "T--";
         GUI.Label(new Rect(left, y2 - 2f, contentWidth, 16f),
-            $"刀具寿命  {ToolLifePercent:F1}%   ({toolText})", _labelStyle);
+            $"Tool life  {ToolLifePercent:F1}%   ({toolText})", _labelStyle);
         y2 += 28f;
 
         GUI.Label(new Rect(left, y2, contentWidth, 16f),
-            $"累计运行  {RuntimeHours:F2} h   ·   报警 {Alarms.Count} 条", _labelStyle);
+            $"Run time  {RuntimeHours:F2} h   ·   Alarms {Alarms.Count}", _labelStyle);
         y2 += 18f;
 
         if (Alarms.Count > 0)
@@ -444,15 +444,15 @@ public sealed class MachineHealth : MonoBehaviour
             }
 
             if (Alarms.Count > shown)
-                GUI.Label(new Rect(left, y2, contentWidth, 16f), $"   另有 {Alarms.Count - shown} 条报警", _smallStyle);
+                GUI.Label(new Rect(left, y2, contentWidth, 16f), $"   +{Alarms.Count - shown} more alarms", _smallStyle);
         }
         else
         {
-            GUI.Label(new Rect(left, y2, contentWidth, 16f), "● 无报警", _smallStyle);
+            GUI.Label(new Rect(left, y2, contentWidth, 16f), "● No alarms", _smallStyle);
         }
 
         GUI.Label(new Rect(left, panel.yMax - 20f, contentWidth, 16f),
-            $"{togglePanelKey} 开关面板 · 停机后温度缓慢回落", _smallStyle);
+            $"{togglePanelKey} panel · temperature cools down when idle", _smallStyle);
     }
 
     GUIStyle _alarmStyle;

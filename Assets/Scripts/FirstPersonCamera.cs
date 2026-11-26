@@ -301,7 +301,7 @@ public sealed class FirstPersonCamera : MonoBehaviour
 
     void HandleCursor()
     {
-        // 不锁光标：避免浏览器弹出“按 Esc 显示光标”，也避免松开后焦点丢失。
+        // 不锁光标，避免浏览器弹提示
     }
 
     void HandleLook()
@@ -413,8 +413,8 @@ public sealed class FirstPersonCamera : MonoBehaviour
         EnsureStyle();
 
         string hint = holdToLook
-            ? "按住鼠标中键转头 · WASD 移动 · X/Z 升降视角 · Shift 加速 · Esc 暂停"
-            : "点击画面锁定鼠标 · WASD 移动 · X/Z 升降视角 · Shift 加速";
+            ? "Hold middle mouse to look · WASD move · X/Z height · Shift run · Esc pause"
+            : "Click to capture mouse · WASD move · X/Z height · Shift run";
 
         var content = new GUIContent(hint);
         Vector2 size = _hintStyle.CalcSize(content);

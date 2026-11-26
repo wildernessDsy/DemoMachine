@@ -48,7 +48,7 @@ public sealed class PlatformController : MonoBehaviour
     public Color pillarColor = new Color(0.55f, 0.57f, 0.6f, 1f);
 
     [Header("面板")]
-    public string panelTitle = "工作台运动参数";
+    public string panelTitle = "Worktable Motion";
     [Tooltip("勾上则进 Play 就显示面板；默认关闭，点红色碗或按快捷键才出现。")]
     public bool openPanelOnStart = false;
     [Tooltip("开关参数面板的快捷键。鼠标左键点红色碗也可以切换。")]
@@ -461,11 +461,11 @@ public sealed class PlatformController : MonoBehaviour
         GUI.Label(new Rect(left, y, contentWidth, 20f), pos, _valueStyle);
         y += 24f;
 
-        y = DrawAxis(left, y, contentWidth, "X  左右", ref _targetOffset.x, xRange.x, xRange.y);
-        y = DrawAxis(left, y, contentWidth, "Y  高度", ref _targetOffset.y, yRange.x, yRange.y);
-        y = DrawAxis(left, y, contentWidth, "Z  前后", ref _targetOffset.z, zRange.x, zRange.y);
+        y = DrawAxis(left, y, contentWidth, "X  Left/Right", ref _targetOffset.x, xRange.x, xRange.y);
+        y = DrawAxis(left, y, contentWidth, "Y  Height", ref _targetOffset.y, yRange.x, yRange.y);
+        y = DrawAxis(left, y, contentWidth, "Z  Front/Back", ref _targetOffset.z, zRange.x, zRange.y);
 
-        GUI.Label(new Rect(left, y, contentWidth, 18f), $"速度 {speed * 1000f:F0} mm/s", _labelStyle);
+        GUI.Label(new Rect(left, y, contentWidth, 18f), $"Speed {speed * 1000f:F0} mm/s", _labelStyle);
         float nextSpeed = GUI.HorizontalSlider(new Rect(left, y + 18f, contentWidth, 14f), speed, 0.005f, 0.3f);
         if (Mathf.Abs(nextSpeed - speed) > 1e-5f)
         {
@@ -474,18 +474,18 @@ public sealed class PlatformController : MonoBehaviour
         }
         y += 40f;
 
-        GUI.Label(new Rect(left, y, contentWidth, 18f), $"加速度 {acceleration:F2} m/s²", _labelStyle);
+        GUI.Label(new Rect(left, y, contentWidth, 18f), $"Accel {acceleration:F2} m/s²", _labelStyle);
         acceleration = GUI.HorizontalSlider(new Rect(left, y + 18f, contentWidth, 14f), acceleration, 0.01f, 1.5f);
         y += 40f;
 
-        if (GUI.Button(new Rect(left, y, (contentWidth - 8f) * 0.5f, 26f), autoDemo ? "停止演示" : "自动演示", _buttonStyle))
+        if (GUI.Button(new Rect(left, y, (contentWidth - 8f) * 0.5f, 26f), autoDemo ? "Stop demo" : "Auto demo", _buttonStyle))
             autoDemo = !autoDemo;
 
-        if (GUI.Button(new Rect(left + (contentWidth + 8f) * 0.5f, y, (contentWidth - 8f) * 0.5f, 26f), "重置", _buttonStyle))
+        if (GUI.Button(new Rect(left + (contentWidth + 8f) * 0.5f, y, (contentWidth - 8f) * 0.5f, 26f), "Reset", _buttonStyle))
             ResetToBase();
 
         GUI.Label(new Rect(left, panel.yMax - 22f, contentWidth, 18f),
-            $"{togglePanelKey} 开关面板 · Esc 关闭 · F 视角模式", _smallStyle);
+            $"{togglePanelKey} panel · Esc close · F view mode", _smallStyle);
     }
 
     /// <summary>拖动任一轴滑块时自动退出演示模式，避免和自动轨迹打架。</summary>

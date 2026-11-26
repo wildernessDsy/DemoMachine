@@ -240,9 +240,9 @@ public sealed class MachineOee : MonoBehaviour
         float contentWidth = panel.width - 32f;
         float top = panel.y + 8f;
 
-        GUI.Label(new Rect(left, top, contentWidth - 70f, 18f), "生产 OEE", _titleStyle);
+        GUI.Label(new Rect(left, top, contentWidth - 70f, 18f), "Production OEE", _titleStyle);
 
-        if (GUI.Button(new Rect(panel.xMax - 72f, top - 2f, 56f, 22f), "重置", _buttonStyle))
+        if (GUI.Button(new Rect(panel.xMax - 72f, top - 2f, 56f, 22f), "Reset", _buttonStyle))
             ResetStatistics();
 
         GUI.Label(new Rect(left, top + 18f, 150f, 34f), $"{Oee:F1}%", _bigStyle);
@@ -250,16 +250,16 @@ public sealed class MachineOee : MonoBehaviour
         // 三大分项
         float statX = left + 150f;
         float statWidth = (contentWidth - 150f) / 3f;
-        DrawStat(statX, top + 20f, statWidth, "稼动率", Availability);
-        DrawStat(statX + statWidth, top + 20f, statWidth, "性能", Performance);
-        DrawStat(statX + statWidth * 2f, top + 20f, statWidth, "良品率", Quality);
+        DrawStat(statX, top + 20f, statWidth, "Availability", Availability);
+        DrawStat(statX + statWidth, top + 20f, statWidth, "Performance", Performance);
+        DrawStat(statX + statWidth * 2f, top + 20f, statWidth, "Quality", Quality);
 
         GUI.Label(new Rect(left, top + 58f, contentWidth, 16f),
-            $"产出 {GoodCount}/{TotalCount} 件   ·   累计 {EnergyKwh:F1} kWh   ·   单件 {EnergyPerPart:F2} kWh",
+            $"Parts {GoodCount}/{TotalCount}   ·   Energy {EnergyKwh:F1} kWh   ·   Per part {EnergyPerPart:F2} kWh",
             _smallStyle);
 
         GUI.Label(new Rect(left, top + 74f, contentWidth, 16f),
-            $"运行 {RunMinutes / 60f:F1}h / 计划 {PlannedMinutes / 60f:F1}h   ·   {togglePanelKey} 开关面板",
+            $"Run {RunMinutes / 60f:F1}h / Planned {PlannedMinutes / 60f:F1}h   ·   {togglePanelKey} panel",
             _smallStyle);    }
 
     void DrawStat(float x, float y, float width, string label, float percent)

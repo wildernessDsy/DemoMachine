@@ -12,7 +12,7 @@ public sealed class MachineSession : MonoBehaviour
     [Serializable]
     public class MachineState
     {
-        public string name = "机器";
+        public string name = "Machine";
         public float drillRpm = 30f;
         public float spindleSpeedMms = 316f;
         public float platformSpeed = 0.06f;
@@ -58,7 +58,7 @@ public sealed class MachineSession : MonoBehaviour
             if (machines[i] == null)
                 machines[i] = new MachineState();
             if (string.IsNullOrEmpty(machines[i].name))
-                machines[i].name = "机器 " + (i + 1);
+                machines[i].name = "Machine " + (i + 1);
         }
 
         if (drill == null) drill = FindAnyObjectByType<DrillController>();
