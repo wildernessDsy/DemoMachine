@@ -284,26 +284,30 @@ public sealed class PlatformController : MonoBehaviour
         if (_panelOpen && keyboard != null && keyboard[Key.Escape].wasPressedThisFrame)
             _panelOpen = false;
 
-        if (autoDemo)
+        // 暂停时载物台停在原地（相位、偏移量都不推进），恢复后接着走
+        if (!MotionGate.IsPaused)
         {
-            _demoPhase += Time.deltaTime * Mathf.Max(0.05f, speed) * 6f;
+            if (autoDemo)
+            {
+                _demoPhase += Time.deltaTime * Mathf.Max(0.05f, speed) * 6f;
+                _targetOffset = new Vector3(
+                    0f,
+                    0f,
+                    Mathf.Lerp(zRange.x, zRange.y, 0.5f - 0.5f * Mathf.Cos(_demoPhase)));
+            }
+
             _targetOffset = new Vector3(
-                0f,
-                0f,
-                Mathf.Lerp(zRange.x, zRange.y, 0.5f - 0.5f * Mathf.Cos(_demoPhase)));
-        }
+                Mathf.Clamp(_targetOffset.x, xRange.x, xRange.y),
+                Mathf.Clamp(_targetOffset.y, yRange.x, yRange.y),
+                Mathf.Clamp(_targetOffset.z, zRange.x, zRange.y));
 
-        _targetOffset = new Vector3(
-            Mathf.Clamp(_targetOffset.x, xRange.x, xRange.y),
-            Mathf.Clamp(_targetOffset.y, yRange.x, yRange.y),
-            Mathf.Clamp(_targetOffset.z, zRange.x, zRange.y));
+            StepMotion(Time.deltaTime);
 
-        StepMotion(Time.deltaTime);
-
-        for (int i = 0; i < _roots.Length; i++)
-        {
-            if (_roots[i] != null)
-                _roots[i].position = _baseWorldPositions[i] + _offset;
+            for (int i = 0; i < _roots.Length; i++)
+            {
+                if (_roots[i] != null)
+                    _roots[i].position = _baseWorldPositions[i] + _offset;
+            }
         }
 
         UpdatePillar();

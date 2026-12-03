@@ -580,7 +580,8 @@ public sealed class PalletInstallEffect : MonoBehaviour
 
     void Update()
     {
-        if (!_ready)
+        // 暂停时托盘安装动画和转台一起停，恢复后接着走
+        if (!_ready || MotionGate.IsPaused)
             return;
 
         UpdateInstallAnimation();

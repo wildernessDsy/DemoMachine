@@ -205,8 +205,12 @@ public sealed class CuttingParameters : MonoBehaviour
             float step = (360f / Mathf.Max(2, toolCount)) * (toolNumber - 1);
             _trayTargetAngle = Mathf.Repeat(step, 360f);
 
-            _trayAngle = Mathf.MoveTowardsAngle(_trayAngle, _trayTargetAngle, 120f * Time.deltaTime);
-            _toolTray.localRotation = Quaternion.AngleAxis(_trayAngle, toolTrayLocalAxis.normalized) * _toolTrayRest;
+            // 暂停时刀库不转，恢复后继续朝目标刀位转
+            if (!MotionGate.IsPaused)
+            {
+                _trayAngle = Mathf.MoveTowardsAngle(_trayAngle, _trayTargetAngle, 120f * Time.deltaTime);
+                _toolTray.localRotation = Quaternion.AngleAxis(_trayAngle, toolTrayLocalAxis.normalized) * _toolTrayRest;
+            }
         }
 
         if (Keyboard.current != null && Keyboard.current[togglePanelKey].wasPressedThisFrame)

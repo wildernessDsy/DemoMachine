@@ -123,7 +123,8 @@ public sealed class DrillController : MonoBehaviour
 
     void Update()
     {
-        if (_pivot != null && _rpm > 0.0001f)
+        // 暂停（Esc 菜单 / 选机界面 / 时钟面板 Pause）时停转，恢复后接着转
+        if (_pivot != null && _rpm > 0.0001f && !MotionGate.IsPaused)
         {
             // RPM -> 度/秒：360 / 60 = 6
             _pivot.Rotate(_spinAxis, _rpm * 6f * Time.deltaTime, Space.Self);

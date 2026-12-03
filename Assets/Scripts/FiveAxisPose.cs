@@ -160,6 +160,10 @@ public sealed class FiveAxisPose : MonoBehaviour
             return;
         }
 
+        // 暂停时转台停在当前角度，恢复后继续朝目标角走
+        if (MotionGate.IsPaused)
+            return;
+
         float maxStep = maxAngularSpeedDegPerSecond * Time.deltaTime;
         _currentA = Mathf.MoveTowards(_currentA, _targetA, maxStep);
         _currentC = Mathf.MoveTowards(_currentC, _targetC, maxStep);

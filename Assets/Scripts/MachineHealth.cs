@@ -140,6 +140,15 @@ public sealed class MachineHealth : MonoBehaviour
     {
         Binding();
 
+        // 暂停时所有参数量值冻结（温度 / 振动 / 伺服负载 / 刀具寿命都不再变化），
+        // 只把时间基准对齐，恢复后不会因为跳变而猛算一大步
+        if (MotionGate.IsPaused)
+        {
+            if (_time != null)
+                _lastSimMinutes = _time.CurrentMinutes;
+            return;
+        }
+
         float dtReal = Mathf.Max(Time.deltaTime, 1e-4f);
 
         bool machining = _time != null ? _time.IsMachining : false;

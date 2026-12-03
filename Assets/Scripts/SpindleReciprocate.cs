@@ -120,11 +120,9 @@ public sealed class SpindleReciprocate : MonoBehaviour
     float _effectiveMax;
     bool _running;
     bool _ready;
-    float _nextPauseLookup;
 
     Camera _camera;
     MachineViewController _machineView;
-    MachineTimeController _timeController;
     bool _panelOpen;
     bool _loggedFirstDraw;
 
@@ -238,22 +236,7 @@ public sealed class SpindleReciprocate : MonoBehaviour
     }
 
     /// <summary>是否处于"暂停"状态（时间被冻住 / 时钟面板按了 Pause）。</summary>
-    bool IsMotionPaused
-    {
-        get
-        {
-            if (Time.timeScale <= 0f)
-                return true;
-
-            if (_timeController == null && Time.unscaledTime >= _nextPauseLookup)
-            {
-                _nextPauseLookup = Time.unscaledTime + 1f;
-                _timeController = FindFirstObjectByType<MachineTimeController>();
-            }
-
-            return _timeController != null && _timeController.IsPaused;
-        }
-    }
+    bool IsMotionPaused => MotionGate.IsPaused;
 
     void OnDisable()
     {
