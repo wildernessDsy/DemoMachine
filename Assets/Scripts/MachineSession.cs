@@ -76,6 +76,13 @@ public sealed class MachineSession : MonoBehaviour
             return;
         }
 
+        // 如果 HTML 抢在 Start 之前就调了 SelectMachine，这里不要再冻结一次
+        if (_current >= 0)
+        {
+            Time.timeScale = 1f;
+            return;
+        }
+
         EnterSelectMode();
     }
 
@@ -111,8 +118,9 @@ public sealed class MachineSession : MonoBehaviour
 
         Apply(machines[idx]);
 
-        if (freezeTimeInSelect)
-            Time.timeScale = 1f;
+        Time.timeScale = 1f;
+        StopCoroutine("KeepTimeRunning");
+        StartCoroutine(KeepTimeRunning());
 
         if (playerCamera != null)
         {
@@ -132,7 +140,25 @@ public sealed class MachineSession : MonoBehaviour
             Capture(_current, machines[_current]);
 
         _current = -1;
+        // 如果 HTML 抢在 Start 之前就调了 SelectMachine，这里不要再冻结一次
+        if (_current >= 0)
+        {
+            Time.timeScale = 1f;
+            return;
+        }
+
         EnterSelectMode();
+    }
+
+    /// <summary>选机器后连续几帧把 timeScale 拉回 1，防止被其它逻辑再次冻结。</summary>
+    System.Collections.IEnumerator KeepTimeRunning()
+    {
+        for (int i = 0; i < 30; i++)
+        {
+            if (Time.timeScale < 1f)
+                Time.timeScale = 1f;
+            yield return null;
+        }
     }
 
     System.Collections.IEnumerator ResetWhenReady()
