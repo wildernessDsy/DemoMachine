@@ -87,7 +87,10 @@ public sealed class PlatformController : MonoBehaviour
     static bool _fontTried;
 
     const float PanelWidth = 440f;
-    const float PanelHeight = 430f;
+    const float PanelHeight = 430f;        // 高度上限（实际上内容用不到这么多）
+    const float PanelContentHeight = 330f; // 紧凑排版后内容实际需要的高度
+    const float CenterPanelHeight = 250f;  // 右侧居中的钻头 / 主轴面板的高度
+    const float PanelGap = 12f;            // 与上面两个面板之间留出的空隙
 
     public Vector3 CurrentOffset => _offset;
     public bool PanelOpen => _panelOpen;
@@ -432,7 +435,17 @@ public sealed class PlatformController : MonoBehaviour
         float width = Mathf.Clamp(Screen.width * 0.26f, 260f, PanelWidth);
         float x = Screen.width - width - 24f;
         float y = 16f;
-        float height = Mathf.Min(PanelHeight, Screen.height - 32f);
+
+        // 右侧屏幕中央是钻头面板 / 主轴面板（高 250、垂直居中、同样贴着右边）。
+        // 本面板从顶部往下排，所以把下边沿收在这两个面板上方，互不遮挡。
+        float centerTop = (Screen.height - CenterPanelHeight) * 0.5f;
+        float height = Mathf.Min(PanelContentHeight, centerTop - y - PanelGap);
+        height = Mathf.Min(height, Screen.height - 32f);
+
+        // 窗口很矮时（1080p 以下）空间不够，至少保住按钮那一行
+        if (height < PanelContentHeight)
+            height = Mathf.Max(height, 240f);
+
         return new Rect(x, y, width, height);
     }
 
