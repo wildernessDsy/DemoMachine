@@ -23,6 +23,10 @@ public static class LabEnvironment
     public const string RootName = "LabEnvironment";
     const string MaterialFolder = "Assets/LabEnvironment/Materials";
 
+    // 运行时/打包优先从这里取材质：Resources 里的资源一定会进包，
+    // 于是它们引用的 shader 变体（尤其是 URP Lit 的 _SURFACE_TYPE_TRANSPARENT）就不会被打包 strip 掉。
+    const string ResourceMaterialFolder = "LabMaterials";
+
     // ───────── 可调尺寸 ─────────
     public const float RoomWidth = 14f;    // X
     public const float RoomDepth = 18f;    // Z（留足相机后退空间）
@@ -516,6 +520,14 @@ public static class LabEnvironment
             if (Materials.TryGetValue(name, out Material editorCached) && editorCached != null)
                 return editorCached;
 
+            // 编辑器里也优先用 Resources 里的资产，保证"编辑器看到的 = 打包后看到的"
+            var prepared = Resources.Load<Material>(ResourceMaterialFolder + "/" + name);
+            if (prepared != null)
+            {
+                Materials[name] = prepared;
+                return prepared;
+            }
+
             EnsureMaterialFolder();
             string path = MaterialFolder + "/" + name + ".mat";
             var existingAsset = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -534,9 +546,56 @@ public static class LabEnvironment
         if (RuntimeMaterials.TryGetValue(name, out Material runtimeCached) && runtimeCached != null)
             return runtimeCached;
 
+        // ① 先找 Resources/LabMaterials 里的 .mat 资产：
+        //    这些资产一定会被打进包，它们引用的透明变体也会被保留 → WebGL 里玻璃才是透明的。
+        Material fromResource = LoadResourceMaterial(name);
+        if (fromResource != null)
+        {
+            ApplyLook(fromResource, color, metallic, smoothness, emissionColor, emissionIntensity);
+            RuntimeMaterials[name] = fromResource;
+            return fromResource;
+        }
+
+        // ② 退路：在内存里现造一个（编辑器里没问题，WebGL 里透明变体可能缺）。
+        if (transparent)
+        {
+            Debug.LogWarning($"[LabEnvironment] Resources/{ResourceMaterialFolder}/{name}.mat 不存在，" +
+                             "运行时只能临时造材质；打包后这个材质可能不透明。");
+        }
+
         var runtime = CreateMaterial(name, color, metallic, smoothness, transparent, emissionColor, emissionIntensity);
         RuntimeMaterials[name] = runtime;
         return runtime;
+    }
+
+    /// <summary>从 Resources/LabMaterials 里加载一份材质并复制一份（不污染工程里的原资产）。</summary>
+    static Material LoadResourceMaterial(string name)
+    {
+        var asset = Resources.Load<Material>(ResourceMaterialFolder + "/" + name);
+        if (asset == null)
+            return null;
+
+        var copy = UnityEngine.Object.Instantiate(asset);
+        copy.name = name;
+        return copy;
+    }
+
+    /// <summary>把参数（颜色 / 金属度 / 光滑度 / 自发光）刷到已有材质上。</summary>
+    static void ApplyLook(Material material, Color color, float metallic, float smoothness,
+                          Color? emissionColor, float emissionIntensity)
+    {
+        material.SetColor("_BaseColor", color);
+        material.SetColor("_Color", color);
+        material.SetFloat("_Metallic", metallic);
+        material.SetFloat("_Smoothness", smoothness);
+        material.SetFloat("_Glossiness", smoothness);
+
+        if (emissionColor.HasValue && emissionIntensity > 0f)
+        {
+            material.EnableKeyword("_EMISSION");
+            material.SetColor("_EmissionColor", emissionColor.Value * emissionIntensity);
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        }
     }
 
     static Material CreateMaterial(string name, Color color, float metallic, float smoothness,

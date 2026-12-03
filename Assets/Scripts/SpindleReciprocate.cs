@@ -54,9 +54,10 @@ public sealed class SpindleReciprocate : MonoBehaviour
     [Tooltip("正方向（往右）最远位置。保持 +0.06 就等于右侧行程不变。")]
     public float travelMax = 0.06f;
 
+    [Header("速度（唯一速度参数：面板、数据库、机器状态都用这同一个数）")]
     [Min(0.1f)]
-    [Tooltip("一个完整来回（min → max → min）的秒数。也可以直接用面板上的速度滑块改它。")]
-    public float cycleSeconds = 2.4f;
+    [Tooltip("平均往复速度（mm/s）。周期 = 2 × 行程 ÷ 速度，峰值速度 = π/2 × 平均速度，都由它算出来。")]
+    public float speedMms = 316f;
 
     [Range(0f, 1f)]
     [Tooltip("起始相位。0 = 从行程中点开始，0.25 = 从正方向端点开始。")]
@@ -114,14 +115,16 @@ public sealed class SpindleReciprocate : MonoBehaviour
     Vector3 _origin;
     Vector3 _selfCenter;
     Vector3 _selfExtents;
-    float _time;
+    float _phase;          // 0 ~ 1 的一个完整来回（按相位积分，改速度不会跳位置）
     float _effectiveMin;
     float _effectiveMax;
     bool _running;
     bool _ready;
+    float _nextPauseLookup;
 
     Camera _camera;
     MachineViewController _machineView;
+    MachineTimeController _timeController;
     bool _panelOpen;
     bool _loggedFirstDraw;
 
@@ -152,25 +155,28 @@ public sealed class SpindleReciprocate : MonoBehaviour
     /// <summary>左右两侧加起来的行程（米）。</summary>
     public float TravelMeters => Mathf.Abs(_effectiveMax - _effectiveMin);
 
-    /// <summary>平均速度（mm/s）= 2 × 行程 ÷ 周期。</summary>
-    public float AverageSpeedMms =>
-        TravelMeters > 1e-5f && cycleSeconds > 0.01f
-            ? (2f * TravelMeters / cycleSeconds) * 1000f
+    /// <summary>平均速度（mm/s）—— 就是面板上那个数，也是真正驱动运动的那一个数。</summary>
+    public float AverageSpeedMms => speedMms > 0.01f ? speedMms : 0f;
+
+    /// <summary>一个完整来回（min → max → min）的秒数，由速度和行程反算：周期 = 2 × 行程 ÷ 速度。</summary>
+    public float CycleSeconds =>
+        TravelMeters > 1e-5f && speedMms > 0.01f
+            ? 2f * TravelMeters / (speedMms / 1000f)
             : 0f;
 
-    /// <summary>正弦运动的峰值速度（mm/s）。</summary>
-    public float PeakSpeedMms =>
-        TravelMeters > 1e-5f && cycleSeconds > 0.01f
-            ? (Mathf.PI * TravelMeters / cycleSeconds) * 1000f
-            : 0f;
+    /// <summary>正弦运动的峰值速度（mm/s）= π/2 × 平均速度。</summary>
+    public float PeakSpeedMms => speedMms > 0.01f ? (Mathf.PI * 0.5f) * speedMms : 0f;
 
     /// <summary>面板是否打开。</summary>
     public bool IsPanelOpen => _panelOpen;
 
     float _manualSpeedUntil;
 
-    /// <summary>用户刚拖过速度滑块时，数据库驱动暂时让位。</summary>
-    public bool IsSpeedManual => Time.time < _manualSpeedUntil;
+    /// <summary>
+    /// 手动优先：面板开着（正在看 / 正在拖）或刚拖完 <see cref="MachineTimeData.ManualHoldSeconds"/> 秒内，
+    /// 数据库每帧推过来的速度先让位 —— 否则面板显示 300、实际被拉回 10，看起来就是"面板和实际对不上"。
+    /// </summary>
+    public bool IsSpeedManual => _panelOpen || Time.time < _manualSpeedUntil;
 
     /// <summary>时间/数据库系统调用：按平均速度 mm/s 设置往复速度。</summary>
     public void SetExternalSpeedMms(float mms)
@@ -195,12 +201,13 @@ public sealed class SpindleReciprocate : MonoBehaviour
     {
         ComputeRange();
         _running = playOnStart;
-        _time = Mathf.Clamp01(startPhase) * Mathf.Max(cycleSeconds, 0.1f);
+        _phase = Mathf.Repeat(Mathf.Clamp01(startPhase), 1f);
         _ready = true;
 
         Debug.Log($"[SpindleReciprocate] 轴向 {space} {AxisDirection}，" +
                   $"实际行程 {_effectiveMin:F3} ~ {_effectiveMax:F3} m，" +
-                  $"周期 {cycleSeconds:F2} s，平均速度 ≈ {AverageSpeedMms:F0} mm/s" +
+                  $"速度 {AverageSpeedMms:F0} mm/s（平均）→ 周期 ≈ {CycleSeconds:F2} s，" +
+                  $"峰值 ≈ {PeakSpeedMms:F0} mm/s" +
                   $"（点击面板 {(enableClickPanel ? "已开启" : "已关闭")}，开关快捷键 {togglePanelKey}）", this);
     }
 
@@ -211,13 +218,41 @@ public sealed class SpindleReciprocate : MonoBehaviour
         if (!_running || !_ready)
             return;
 
-        _time += Time.deltaTime;
+        // 暂停时不动：Esc 暂停菜单 / 选机界面（Time.timeScale = 0）、
+        // 以及左下角时钟面板上的 Pause 按钮（MachineTimeController.IsPaused）。
+        if (IsMotionPaused)
+            return;
 
-        float omega = 2f * Mathf.PI / Mathf.Max(cycleSeconds, 0.1f);
-        float t01 = (Mathf.Sin(omega * _time) + 1f) * 0.5f; // 0 ~ 1 平滑往返
+        float cycle = CycleSeconds;
+        if (cycle <= 0.0001f)
+            return;
+
+        // 按"相位"积分：改速度只改变前进速率，位置不会突然跳一下
+        _phase += Time.deltaTime / cycle;
+        _phase -= Mathf.Floor(_phase);
+
+        float t01 = (Mathf.Sin(2f * Mathf.PI * _phase) + 1f) * 0.5f; // 0 ~ 1 平滑往返
         float offset = Mathf.Lerp(_effectiveMin, _effectiveMax, t01);
 
         SetPosition(_origin + AxisDirection * offset);
+    }
+
+    /// <summary>是否处于"暂停"状态（时间被冻住 / 时钟面板按了 Pause）。</summary>
+    bool IsMotionPaused
+    {
+        get
+        {
+            if (Time.timeScale <= 0f)
+                return true;
+
+            if (_timeController == null && Time.unscaledTime >= _nextPauseLookup)
+            {
+                _nextPauseLookup = Time.unscaledTime + 1f;
+                _timeController = FindFirstObjectByType<MachineTimeController>();
+            }
+
+            return _timeController != null && _timeController.IsPaused;
+        }
     }
 
     void OnDisable()
@@ -245,14 +280,16 @@ public sealed class SpindleReciprocate : MonoBehaviour
             SetPosition(_origin);
     }
 
-    /// <summary>用“平均速度（mm/s）”反推周期。面板滑块走的就是这里。</summary>
-    public void SetAverageSpeedMms(float speedMms)
+    /// <summary>
+    /// 设置平均速度（mm/s）—— 面板滑块、数据库（CSV）、MachineSession 走的都是这里。
+    /// 速度是唯一参数：周期由 <see cref="CycleSeconds"/> 反算，所以面板显示的数永远等于实际运行的平均速度。
+    /// </summary>
+    public void SetAverageSpeedMms(float mms)
     {
-        float travel = TravelMeters;
-        if (travel <= 1e-5f || speedMms <= 0.01f)
+        if (mms <= 0.01f)
             return;
 
-        cycleSeconds = Mathf.Clamp(2f * travel / (speedMms / 1000f), 0.1f, 600f);
+        speedMms = Mathf.Clamp(mms, 0.1f, 2000f);
     }
 
     /// <summary>把当前位置当作运动的中心，并重新计算可用行程。</summary>
@@ -477,11 +514,15 @@ public sealed class SpindleReciprocate : MonoBehaviour
         if (GUI.Button(new Rect(panel.xMax - 42f, top, 26f, 26f), "×", _closeStyle))
             SetPanelOpen(false);
 
-        // 主数值：平均往复速度
+        // 主数值：平均往复速度（= 驱动运动的那个数，滑块/数据库改的都是它）
         GUI.Label(new Rect(left, top + 38f, contentWidth, 52f), $"{AverageSpeedMms:F1} mm/s", _valueStyle);
 
         GUI.Label(new Rect(left, top + 92f, contentWidth, 22f),
-            $"≈ {cycleSeconds:F2} s / cycle | stroke {TravelMeters * 1000f:F0} mm", _smallStyle);
+            $"≈ {CycleSeconds:F2} s / cycle  |  peak {PeakSpeedMms:F0} mm/s", _smallStyle);
+
+        GUI.Label(new Rect(left, top + 112f, contentWidth, 22f),
+            $"stroke {TravelMeters * 1000f:F0} mm  ({_effectiveMin * 1000f:F0} ~ {_effectiveMax * 1000f:F0} mm)",
+            _smallStyle);
 
         float sliderY = panel.yMax - 76f;
         GUI.Label(new Rect(left, sliderY - 26f, contentWidth, 22f), "Drag to adjust speed", _labelStyle);

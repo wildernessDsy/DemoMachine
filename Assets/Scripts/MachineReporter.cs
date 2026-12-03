@@ -89,6 +89,9 @@ public sealed class MachineReporter : MonoBehaviour
             return;
 
         if (_drill != null) state.drillRpm = _drill.CurrentRpm;
+        // 上报字段 a+2（索引 1）：主轴往复速度，单位 mm/s，语义 = 一个完整往复的平均速度
+        // （行程 ÷ 半周期），面板大数字显示的也是这个值。正弦运动的峰值 = 该值 × π/2 ≈ 1.571，
+        // 两端瞬时速度为 0，中点最大；网页/历史里若要比对"看着有多快"，请用平均值。
         if (_spindle != null) state.spindleSpeedMms = _spindle.AverageSpeedMms;
         if (_platform != null)
         {
