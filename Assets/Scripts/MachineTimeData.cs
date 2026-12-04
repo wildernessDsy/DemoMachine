@@ -41,7 +41,9 @@ public sealed class MachineTimeSlot
 }
 
 /// <summary>
-/// 读取 StreamingAssets/MachineTimeData/machine_parameters.csv。
+/// 读取时段数据表。优先读 Assets/Resources/MachineTimeData/machine_parameters.csv：
+/// Resources 里的资源一定会进包，而且任何平台（含 WebGL）都能同步读到文本；
+/// 找不到时再退回旧的 StreamingAssets 路径（编辑器 / 桌面平台可用，WebGL 上读不到）。
 /// 数据源是外部 SQLite 数据库 machine_demo.db 的导出版本；
 /// Unity 运行时直接读 CSV，避免额外 SQLite 插件。
 /// </summary>
@@ -50,28 +52,18 @@ public static class MachineTimeData
     public const int SlotsPerDay = 96;
     public const int SlotMinutes = 15;
     public const float ManualHoldSeconds = 8f;
+
+    /// <summary>打包用副本（Resources 下的路径，不带扩展名）。</summary>
+    public const string ResourcePath = "MachineTimeData/machine_parameters";
+
+    /// <summary>旧路径，仅作兜底。</summary>
     public const string RelativePath = "MachineTimeData/machine_parameters.csv";
 
     public static MachineTimeSlot[] Load(out string sourcePath)
     {
-        sourcePath = Path.Combine(Application.streamingAssetsPath, RelativePath);
-
-        if (!File.Exists(sourcePath))
-        {
-            Debug.LogError($"[MachineTimeData] 找不到数据文件：{sourcePath}");
+        string[] lines = ReadAllLines(out sourcePath);
+        if (lines == null)
             return Array.Empty<MachineTimeSlot>();
-        }
-
-        string[] lines;
-        try
-        {
-            lines = File.ReadAllLines(sourcePath);
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[MachineTimeData] 读取失败：{e.Message}");
-            return Array.Empty<MachineTimeSlot>();
-        }
 
         var slots = new MachineTimeSlot[SlotsPerDay];
         int count = 0;
@@ -142,5 +134,44 @@ public static class MachineTimeData
 
         Debug.Log($"[MachineTimeData] 已加载 {count} 条时段数据：{sourcePath}");
         return slots;
+    }
+
+    /// <summary>
+    /// 取回整张表的文本行。返回 null 表示两份都读不到（调用方按空表处理）。
+    /// </summary>
+    static string[] ReadAllLines(out string sourcePath)
+    {
+        // ① 先读 Resources：任何平台（含 WebGL）都能同步拿到文本。
+        TextAsset asset = Resources.Load<TextAsset>(ResourcePath);
+        if (asset != null && !string.IsNullOrEmpty(asset.text))
+        {
+            sourcePath = "Resources/" + ResourcePath + ".csv";
+            return SplitLines(asset.text);
+        }
+
+        // ② 兜底：StreamingAssets（编辑器 / 桌面平台；WebGL 上这条路径读不到）。
+        sourcePath = Path.Combine(Application.streamingAssetsPath, RelativePath);
+        if (!File.Exists(sourcePath))
+        {
+            Debug.LogError(
+                $"[MachineTimeData] 找不到数据文件：Resources/{ResourcePath}.csv 与 {sourcePath} 都不存在。");
+            return null;
+        }
+
+        try
+        {
+            return File.ReadAllLines(sourcePath);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[MachineTimeData] 读取失败：{e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>按行切开，保留第 0 行表头（与 File.ReadAllLines 行为一致）。</summary>
+    static string[] SplitLines(string text)
+    {
+        return text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
     }
 }
