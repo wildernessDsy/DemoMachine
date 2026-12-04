@@ -154,6 +154,12 @@ public sealed class CuttingParameters : MonoBehaviour
             }
         }
 
+        // 合并后的场景里刀具节点可能没有 DrillController，运行时补一个
+        if (_drill == null && _spindleTool != null)
+        {
+            _drill = _spindleTool.gameObject.AddComponent<DrillController>();
+        }
+
         if (_toolTray == null)
         {
             _toolTray = _machineRoot.Find(toolTrayPath);
